@@ -96,11 +96,32 @@ the user while checking permission and saving, coordinating concurrent settings
 changes. Repeating the same position and timestamp does not extend expiry.
 New positions expire after 24 hours; expiry does not automatically delete rows.
 GET /me returns your own saved position even when expired or updates are off.
-These endpoints do not change `locationMode` or `nearbyDiscoveryEnabled`.
-Nearby search and deletion are not implemented here. The existing migration
+These endpoints do not change `locationMode`. PATCH /settings also accepts
+`nearbyDiscoveryEnabled` independently; GET /settings returns both preferences.
+Deletion is not implemented here. The existing migration
 adding `locationUpdatesEnabled` must be applied before using these endpoints.
 
 ## Running checks
+
+`POST /api/v1/locations/nearby` accepts numeric `latitude`, `longitude`, and
+integer `radiusMeters` (1–10000) with the same Bearer authentication. Coordinates
+are used only as the search centre and are not saved. It returns the closest
+100 discoverable users with unexpired positions, excluding the caller. Neither
+`locationMode` nor `locationUpdatesEnabled` filters these results. Private
+profiles omit bio; users without profiles are included with nullable profile
+fields. Coordinates are returned as stored, with their capture timestamp.
+
+Response: `{ "users": [], "truncated": false }`. `truncated` indicates additional
+matches beyond the 100 returned markers; it is not a cluster count or pagination
+mechanism. Viewport loading and server-side clustering are not implemented.
+
+The new PostGIS SQL migration enables the extension, checks coordinate ranges,
+and adds a GiST expression index. The PostgreSQL server must have PostGIS
+available and the migration role must be permitted to enable it. The expression
+index is maintained in custom SQL, not represented in the Prisma schema. Use
+reviewed migrations rather than db push to manage this feature. The nearby
+endpoint requires this migration to be applied; creating the migration file
+does not enable PostGIS in an existing database.
 
 ```sh
 pnpm --filter backend check-types
