@@ -6,6 +6,8 @@ import cookieParser from "cookie-parser";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { AuthError } from "./modules/auth/auth.service.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
+import { locationRouter } from "./modules/location/location.routes.js";
+import { LocationError } from "./modules/location/location.service.js";
 
 export const app: Express = express();
 
@@ -13,6 +15,7 @@ app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "16kb" }));
 app.use(cookieParser());
 app.use("/api/auth", authRouter);
+app.use("/api/locations", requireAuth, locationRouter);
 
 app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({ userId: req.auth!.userId });
@@ -23,7 +26,7 @@ app.use((req, res) => {
 });
 
 const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
-  if (error instanceof AuthError) {
+  if (error instanceof AuthError || error instanceof LocationError) {
     res.status(error.status).json({ message: error.message });
     return;
   }

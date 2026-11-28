@@ -74,3 +74,4 @@ authRouter.post("/login", async (req, res) => {
     expiresIn: ACCESS_TOKEN_LIFETIME_SECONDS,
   });
 });
+

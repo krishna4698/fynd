@@ -77,7 +77,30 @@ limiter. Multiple API instances will need a shared limiter store. Behind a
 reverse proxy, configure Express `trust proxy` for the actual deployment;
 do not blindly trust forwarded headers.
 
-## Checks
+## Location endpoints
+
+All four endpoints require `Authorization: Bearer ACCESS_TOKEN`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| PATCH | `/api/v1/locations/settings` | Set `locationUpdatesEnabled` (boolean) |
+| GET | `/api/v1/locations/settings` | Return the update preference |
+| PUT | `/api/v1/locations/me` | Save or replace your latest position |
+| GET | `/api/v1/locations/me` | Return your stored position, or `location: null` |
+
+PUT accepts numeric `latitude`, numeric `longitude`, and an ISO `recordedAt`
+timestamp from GPS. It rejects positions older than five minutes, timestamps
+over thirty seconds in the future, and updates older than the saved position.
+Updates must be enabled first; otherwise PUT returns 409. A transaction locks
+the user while checking permission and saving, coordinating concurrent settings
+changes. Repeating the same position and timestamp does not extend expiry.
+New positions expire after 24 hours; expiry does not automatically delete rows.
+GET /me returns your own saved position even when expired or updates are off.
+These endpoints do not change `locationMode` or `nearbyDiscoveryEnabled`.
+Nearby search and deletion are not implemented here. The existing migration
+adding `locationUpdatesEnabled` must be applied before using these endpoints.
+
+## Running checks
 
 ```sh
 pnpm --filter backend check-types
