@@ -13,7 +13,7 @@ export const app: Express = express();
 
 app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
 app.use(express.json({ limit: "16kb" }));
-app.use(cookieParser());
+app.use(cookieParser());  
 app.use("/api/auth", authRouter);
 app.use("/api/locations", requireAuth, locationRouter);
 
