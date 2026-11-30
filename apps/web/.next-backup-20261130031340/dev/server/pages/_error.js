@@ -1,8 +1,0 @@
-var R=require("../chunks/ssr/[turbopack]_runtime.js")("server/pages/_error.js")
-R.c("server/chunks/ssr/node_modules__pnpm_0uqgwsz._.js")
-R.c("server/chunks/ssr/[externals]__10y2j2a._.js")
-R.c("server/chunks/ssr/node_modules__pnpm_09joadx._.js")
-R.c("server/chunks/ssr/[externals]__1vp7etu._.js")
-R.c("server/chunks/ssr/0wk7_next_1pk2px1._.js")
-R.m("[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/dist/esm/build/templates/pages.js { INNER_PAGE => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/dist/pages/_error.js [ssr] (ecmascript)\", INNER_DOCUMENT => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/document.js [ssr] (ecmascript)\", INNER_APP => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/app.js [ssr] (ecmascript)\" } [ssr] (ecmascript)")
-module.exports=R.m("[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/dist/esm/build/templates/pages.js { INNER_PAGE => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/dist/pages/_error.js [ssr] (ecmascript)\", INNER_DOCUMENT => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/document.js [ssr] (ecmascript)\", INNER_APP => \"[project]/node_modules/.pnpm/next@16.3.8_@babel+core@8.0_2fa8a41dc1662a0314e388f549f795e0/node_modules/next/app.js [ssr] (ecmascript)\" } [ssr] (ecmascript)").exports
