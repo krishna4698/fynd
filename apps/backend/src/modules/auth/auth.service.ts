@@ -93,3 +93,64 @@ export async function login(input: LoginInput) {
     expiresAt,
   };
 }
+
+export async function refresh(rawToken: string) {
+  const tokenHash = hashRefreshToken(rawToken);
+
+  const result = await prisma.$transaction(async (tx) => {
+    const token = await tx.refreshToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, sessionId: true },
+    });
+    if (!token) return null;
+
+    // Lock this session row so concurrent rotations cannot both consume a token.
+    const activeSession = await tx.session.updateMany({
+      where: { id: token.sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { lastUsedAt: new Date() },
+    });
+    if (activeSession.count !== 1) return null;
+
+    const stored = await tx.refreshToken.findUnique({
+      where: { id: token.id },
+      include: { session: { include: { user: { select: safeUserSelect } } } },
+    });
+    if (!stored) return null;
+    const now = new Date();
+
+    if (stored.consumedAt || stored.revokedAt) {
+      await tx.session.update({
+        where: { id: stored.sessionId }, data: { revokedAt: now },
+      });
+      await tx.refreshToken.updateMany({
+        where: { sessionId: stored.sessionId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+      // Commit revocation before returning 401 outside the transaction.
+      return null;
+    }
+    if (stored.expiresAt <= now || stored.session.expiresAt <= now) return null;
+
+    const refreshToken = createRefreshToken();
+    await tx.refreshToken.update({
+      where: { id: stored.id }, data: { consumedAt: now, revokedAt: now },
+    });
+    await tx.refreshToken.create({
+      data: {
+        sessionId: stored.sessionId,
+        tokenHash: hashRefreshToken(refreshToken),
+        expiresAt: stored.session.expiresAt,
+      },
+    });
+
+    return {
+      user: stored.session.user,
+      accessToken: createAccessToken(stored.session.userId, stored.sessionId),
+      refreshToken,
+      expiresAt: stored.session.expiresAt,
+    };
+  });
+
+  if (!result) throw new AuthError(401, "Your session has ended. Please sign in again.");
+  return result;
+}
