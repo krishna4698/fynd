@@ -85,8 +85,11 @@ test("refresh service and endpoint without a database connection", async (t) => 
   const { default: express } = await import("express");
   const { default: cookieParser } = await import("cookie-parser");
   const { authRouter } = await import("../src/modules/auth/auth.routes.js");
+  const { requireBrowserClient } = await import("../src/middleware/browser-client.middleware.js");
   const app = express();
+  app.use(express.json());
   app.use(cookieParser());
+  app.use(requireBrowserClient);
   app.use("/api/auth", authRouter);
   app.use(((error, req, res, next) => {
     res.status(error instanceof AuthError ? error.status : 500).json({ message: error.message });
@@ -98,7 +101,41 @@ test("refresh service and endpoint without a database connection", async (t) => 
   assert.ok(address && typeof address !== "string");
   const url = `http://127.0.0.1:${address.port}/api/auth/refresh`;
   const post = (cookie = `refreshToken=${rawToken}`, origin = process.env.WEB_ORIGIN!) => fetch(url, {
-    method: "POST", headers: { Cookie: cookie, Origin: origin },
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "X-FynD-Client": "web" },
+  });
+
+  await t.test("login stores both tokens in cookies rather than JSON", async () => {
+    const { default: bcrypt } = await import("bcrypt");
+    const passwordHash = await bcrypt.hash("test-password", 4);
+    const originalFind = prisma.user.findUnique;
+    const originalCreate = prisma.session.create;
+    let savedSession: unknown;
+    prisma.user.findUnique = (async () => ({ ...user, passwordHash })) as typeof prisma.user.findUnique;
+    prisma.session.create = (async (input: unknown) => {
+      savedSession = input;
+      return { id: sessionId };
+    }) as typeof prisma.session.create;
+    try {
+      const response = await fetch(url.replace("/refresh", "/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-FynD-Client": "web", Origin: process.env.WEB_ORIGIN! },
+        body: JSON.stringify({ email: user.email, password: "test-password" }),
+      });
+      assert.equal(response.status, 200);
+      assert.ok(savedSession);
+      const body = await response.json();
+      assert.equal(body.user.id, user.id);
+      assert.equal("accessToken" in body, false);
+      assert.equal("refreshToken" in body, false);
+      assert.equal("passwordHash" in body.user, false);
+      const cookies = response.headers.getSetCookie();
+      assert.equal(cookies.length, 2);
+      assert.match(cookies[0]!, /^accessToken=.*Path=\/api;.*HttpOnly; SameSite=Strict/);
+      assert.match(cookies[1]!, /^refreshToken=.*Path=\/api\/auth;.*HttpOnly; SameSite=Strict/);
+    } finally {
+      prisma.user.findUnique = originalFind;
+      prisma.session.create = originalCreate;
+    }
   });
 
   await t.test("requires the approved origin before rotation", async () => {
@@ -114,19 +151,25 @@ test("refresh service and endpoint without a database connection", async (t) => 
       assert.match(response.headers.get("set-cookie")!, /Expires=Thu, 01 Jan 1970/);
     }
   });
-  await t.test("returns access token, sets HttpOnly cookie, never exposes raw refresh token", async () => {
+  await t.test("sets both HttpOnly cookies without exposing tokens in JSON", async () => {
     scenario = "valid"; events = [];
     const response = await post();
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
     const body = await response.json();
-    assert.equal(body.expiresIn, 900);
+    assert.equal("accessToken" in body, false);
+    assert.equal("expiresIn" in body, false);
     assert.equal(body.user.id, user.id);
     assert.equal("refreshToken" in body, false);
-    const cookie = response.headers.get("set-cookie")!;
-    assert.match(cookie, /HttpOnly/);
-    assert.match(cookie, /SameSite=Strict/);
-    assert.match(cookie, /Path=\/api\/auth/);
+    const cookies = response.headers.getSetCookie();
+    assert.equal(cookies.length, 2);
+    for (const cookie of cookies) {
+      assert.match(cookie, /HttpOnly/);
+      assert.match(cookie, /SameSite=Strict/);
+    }
+    assert.match(cookies.find((cookie) => cookie.startsWith("accessToken="))!, /Path=\/api;/);
+    assert.match(cookies.find((cookie) => cookie.startsWith("accessToken="))!, /Max-Age=900/);
+    assert.match(cookies.find((cookie) => cookie.startsWith("refreshToken="))!, /Path=\/api\/auth;/);
   });
   await t.test("database failure does not clear the browser cookie", async () => {
     scenario = "database-error"; events = [];

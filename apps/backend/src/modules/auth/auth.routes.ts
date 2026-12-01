@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
-import { env } from "../../config/env.js";
-import { ACCESS_TOKEN_LIFETIME_SECONDS } from "../../utils/tokens.js";
+import { setAuthCookies, clearAuthCookies } from "../../utils/auth-cookies.js";
 import { signupSchema, loginSchema } from "./auth.schema.js";
 import { signup, login, refresh, AuthError } from "./auth.service.js";
 
@@ -27,22 +26,6 @@ const refreshLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: "Too many refresh requests. Please try again later." },
 });
-
-const refreshCookieOptions = {
-  httpOnly: true,
-  secure: env.NODE_ENV === "production",
-  sameSite: "strict",
-  path: "/api/auth",
-} as const;
-
-// authRouter.use((req, res, next) => {
-//   const origin = req.get("origin");
-//   if (origin && origin !== env.WEB_ORIGIN) {
-//     res.status(403).json({ message: "Origin not allowed" });
-//     return;
-//   }
-//   next();
-// });
 
 authRouter.post("/register", credentialsLimiter, async (req, res) => {
   const result = signupSchema.safeParse(req.body);
@@ -75,50 +58,33 @@ authRouter.post("/login", credentialsLimiter, async (req, res) => {
   }
 
   const resultData = await login(result.data);
-  res.cookie("accessToken", resultData.accessToken, {
-    ...refreshCookieOptions,
-    expires:15*60*60*1000;
-  })
-  res.cookie("refreshToken", resultData.refreshToken, {
-    ...refreshCookieOptions,
-    expires: resultData.expiresAt,
-  });
+  console.log(resultData.accessToken)
+  setAuthCookies(res, resultData);
   res.status(200).json({
     message: "Logged in successfully",
     user: resultData.user,
-    accessToken: resultData.accessToken,
-    // refreshtoken:resultData.refreshToken,
-    expiresIn: ACCESS_TOKEN_LIFETIME_SECONDS,
+    accesToken:resultData.accessToken,
+    refeshToken:resultData.refreshToken
   });
 });
 
 authRouter.post("/refresh", refreshLimiter, async (req, res) => {
-  // if (req.get("origin") !== env.WEB_ORIGIN) {
-  //   res.status(403).json({ message: "Origin not allowed" });
-  //   return;
-  // }
-
   const rawToken = req.cookies?.refreshToken;
   if (typeof rawToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(rawToken)) {
-    res.clearCookie("refreshToken", refreshCookieOptions);
+    clearAuthCookies(res);
     res.status(401).json({ message: "Please sign in again." });
     return;
   }
 
   try {
     const result = await refresh(rawToken);
-    res.cookie("refreshToken", result.refreshToken, {
-      ...refreshCookieOptions,
-      expires: result.expiresAt,
-    });
+    setAuthCookies(res, result);
     res.json({
       user: result.user,
-      accessToken: result.accessToken,
-      expiresIn: ACCESS_TOKEN_LIFETIME_SECONDS,
     });
   } catch (error) {
     if (error instanceof AuthError && error.status === 401) {
-      res.clearCookie("refreshToken", refreshCookieOptions);
+      clearAuthCookies(res);
     }
     throw error;
   }

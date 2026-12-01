@@ -12,29 +12,24 @@ const tokenPayloadSchema = z.object({
 
 export const requireAuth: RequestHandler = async (req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
-  const authorization = req.get("authorization");
-  const parts = authorization?.trim().split(/\s+/);
+  const accessToken = req.cookies?.accessToken;
 
-  if (
-    !parts ||
-    parts.length !== 2 ||
-    parts[0]?.toLowerCase() !== "bearer" ||
-    !parts[1]
-  ) {
-    res.status(401).json({ message: "Please log in to continue" });
+  if (typeof accessToken !== "string" || !accessToken) {
+    res.status(401).json({ code: "ACCESS_TOKEN_MISSING", message: "Please log in to continue" });
     return;
   }
 
   let decoded: unknown;
 
   try {
-    decoded = jwt.verify(parts[1], env.JWT_ACCESS_SECRET, {
+    decoded = jwt.verify(accessToken, env.JWT_ACCESS_SECRET, {
       algorithms: ["HS256"],
       issuer: "fynd-api",
       audience: "fynd-client",
     });
-  } catch {
+  } catch (error) {
     res.status(401).json({
+      code: error instanceof jwt.TokenExpiredError ? "ACCESS_TOKEN_EXPIRED" : "ACCESS_TOKEN_INVALID",
       message: "Your login has expired or is invalid. Please log in again",
     });
     return;

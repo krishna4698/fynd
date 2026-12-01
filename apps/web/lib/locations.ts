@@ -1,5 +1,5 @@
 import axios from "axios";
-import { api, getAccessToken } from "./auth";
+import { api } from "./auth";
 
 export type Coordinates = { latitude: number; longitude: number };
 export type SavedLocation = Coordinates & {
@@ -22,36 +22,30 @@ export type NearbyUser = Coordinates & {
 };
 export type NearbyResult = { users: NearbyUser[]; truncated: boolean };
 
-function authorization() {
-  const token = getAccessToken();
-  if (!token) throw new Error("Your session has expired. Please sign in again.");
-  return { Authorization: `Bearer ${token}` };
-}
-
 export async function getSettings(signal?: AbortSignal) {
   const { data } = await api.get<{ settings: LocationSettings }>(
-    "/api/locations/settings", { headers: authorization(), signal },
+    "/api/locations/settings", { signal },
   );
   return data.settings;
 }
 
 export async function updateSettings(settings: Partial<LocationSettings>) {
   const { data } = await api.patch<{ settings: LocationSettings }>(
-    "/api/locations/settings", settings, { headers: authorization() },
+    "/api/locations/settings", settings,
   );
   return data.settings;
 }
 
 export async function getMyLocation(signal?: AbortSignal) {
   const { data } = await api.get<{ location: SavedLocation | null }>(
-    "/api/locations/me", { headers: authorization(), signal },
+    "/api/locations/me", { signal },
   );
   return data.location;
 }
 
 export async function saveLocation(location: Coordinates & { recordedAt: string }) {
   const { data } = await api.put<{ location: SavedLocation }>(
-    "/api/locations/me", location, { headers: authorization() },
+    "/api/locations/me", location,
   );
   return data.location;
 }
@@ -59,7 +53,7 @@ export async function saveLocation(location: Coordinates & { recordedAt: string 
 export async function getNearbyUsers(center: Coordinates, radiusMeters: number, signal?: AbortSignal) {
   const { data } = await api.post<NearbyResult>(
     "/api/locations/nearby", { ...center, radiusMeters },
-    { headers: authorization(), signal },
+    { signal },
   );
   return data;
 }

@@ -2,7 +2,8 @@
 
 Install declared dependencies with `pnpm install` at the repository root, then
 start the web app and backend. Sign in and use the Open Explore link. Refreshing
-the page requires sign-in again until frontend token refresh is implemented.
+the page checks the shared cookie session and refreshes expired access through
+the single-flight Axios flow. Future private pages use the same protected layout.
 
 MapLibre renders OpenFreeMap's Liberty style. Keep its attribution visible.
 Library CSS is imported in the root layout; application styling uses Tailwind.

@@ -2,10 +2,10 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Brand } from "../auth/auth-artwork";
-import { getAccessToken } from "../../lib/auth";
+import { useSession } from "../auth/protected-layout";
 import { getCurrentLocation } from "../../lib/geolocation";
 import {
   getSettings, getMyLocation, getNearbyUsers, updateSettings, saveLocation, locationError,
@@ -19,32 +19,20 @@ const NearbyMap = dynamic(() => import("./nearby-map"), {
 const EMPTY_USERS: NearbyUser[] = [];
 
 export default function ExploreScreen() {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
-  useEffect(() => { setSignedIn(Boolean(getAccessToken())); }, []);
-
-  if (signedIn === null) return <p className="p-6">Checking your session…</p>;
-  if (!signedIn) return <main className="mx-auto max-w-lg space-y-4 p-8">
-    <Brand />
-    <h1 className="text-2xl font-bold">Please sign in to explore</h1>
-    <p className="text-slate-600">Your session is not available. Sign in again to discover people nearby.</p>
-    <Link href="/signin" className="inline-flex min-h-12 items-center rounded-full bg-[#00685f] px-6 font-semibold text-white">Go to sign in</Link>
-  </main>;
-  return <ExploreContent />;
-}
-
-function ExploreContent() {
+  const session = useSession();
+  const locationKey = ["private", session.userId, "locations"] as const;
   const queryClient = useQueryClient();
   const [radiusMeters, setRadiusMeters] = useState(2000);
   const [searchArea, setSearchArea] = useState<Coordinates | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const settings = useQuery({
-    queryKey: ["locations", "settings"],
+    queryKey: [...locationKey, "settings"],
     queryFn: ({ signal }) => getSettings(signal),
     retry: false, gcTime: 0, refetchOnWindowFocus: false,
   });
   const savedLocation = useQuery({
-    queryKey: ["locations", "me"],
+    queryKey: [...locationKey, "me"],
     queryFn: ({ signal }) => getMyLocation(signal),
     retry: false, gcTime: 0, refetchOnWindowFocus: false,
   });
@@ -56,7 +44,7 @@ function ExploreContent() {
   const searchCenter = searchArea ?? ownLocation;
 
   const nearby = useQuery({
-    queryKey: ["locations", "nearby", searchCenter?.latitude, searchCenter?.longitude, radiusMeters],
+    queryKey: [...locationKey, "nearby", searchCenter?.latitude, searchCenter?.longitude, radiusMeters],
     queryFn: ({ signal }) => {
       if (!searchCenter) throw new Error("Choose an area on the map first.");
       return getNearbyUsers(searchCenter, radiusMeters, signal);
@@ -68,28 +56,28 @@ function ExploreContent() {
   const changeSettings = useMutation({
     mutationFn: (patch: Partial<LocationSettings>) => updateSettings(patch),
     retry: false, networkMode: "always",
-    onSuccess: (data) => { queryClient.setQueryData(["locations", "settings"], data); },
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: ["locations", "settings"] }); },
+    onSuccess: (data) => { queryClient.setQueryData([...locationKey, "settings"], data); },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: [...locationKey, "settings"] }); },
   });
 
   const captureLocation = useMutation({
     mutationFn: async () => {
       const coordinates = await getCurrentLocation();
       const updated = await updateSettings({ locationUpdatesEnabled: true });
-      queryClient.setQueryData(["locations", "settings"], updated);
+      queryClient.setQueryData([...locationKey, "settings"], updated);
       return saveLocation(coordinates);
     },
     retry: false, networkMode: "always",
     onSuccess: (data) => {
-      queryClient.setQueryData(["locations", "me"], data);
+      queryClient.setQueryData([...locationKey, "me"], data);
       setSearchArea({ latitude: data.latitude, longitude: data.longitude });
       setSelectedId(null);
-      void queryClient.invalidateQueries({ queryKey: ["locations", "nearby"] });
+      void queryClient.invalidateQueries({ queryKey: [...locationKey, "nearby"] });
     },
     onSettled: () => {
       // Settings and saving are separate API calls; re-read after partial failures.
-      void queryClient.invalidateQueries({ queryKey: ["locations", "settings"] });
-      void queryClient.invalidateQueries({ queryKey: ["locations", "me"] });
+      void queryClient.invalidateQueries({ queryKey: [...locationKey, "settings"] });
+      void queryClient.invalidateQueries({ queryKey: [...locationKey, "me"] });
     },
   });
 

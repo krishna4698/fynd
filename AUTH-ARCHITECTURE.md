@@ -1,5 +1,12 @@
 # Authentication architectures: memory vs cookies
 
+> Current implementation update: FynD now uses **B3: both tokens in HttpOnly
+> cookies with explicit frontend single-flight refresh**. The shared protected
+> layout checks `/me`; Axios refreshes missing/expired access once and retries.
+> Web Locks coordinate supported same-origin browser tabs. Strict backend replay
+> detection remains unchanged: no grace window or backend-inline refresh was added.
+> The older implementation descriptions below are retained as study material.
+
 An understandable guide for FynD and interview preparation.
 
 Reviewed against this repository on 1 December 2026. **Update: the frontend refresh implementation described below has since been removed at the user's request. This guide preserves the architecture comparison for study; descriptions of AuthProvider, interceptors and frontend refresh tests are historical, not the current code state.** The app currently uses basic in-memory access-token login without automatic restoration. The backend refresh endpoint remains. Architecture B is a planned alternative, not implemented code. Examples describe our own authentication service, not a complete OAuth protocol.

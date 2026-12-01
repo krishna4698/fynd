@@ -18,9 +18,25 @@ to http://localhost:3000 (or your actual frontend origin), and run the backend.
 
 - Signup posts to `/api/auth/register`, then offers a sign-in link.
 - Signin posts to `/api/auth/login`, includes cookies, and shows success.
-- Access tokens stay in memory, not localStorage. Until frontend refresh is implemented,
-  reload requires another login. The success screen links to `/explore` using
-  client-side navigation, which preserves the in-memory token.
+- Both access and refresh tokens are HttpOnly cookies. JavaScript never stores
+  them. Axios sends credentials and `X-FynD-Client: web` on API requests.
+- A missing/expired access cookie triggers one shared `/api/auth/refresh` call,
+  followed by one retry. Invalid signatures and revoked sessions are not refreshed.
+  There is no timer and no token persistence in Redux or localStorage.
+- `lib/auth.ts` shares a pending refresh promise within the tab. A request version
+  avoids a second refresh for a delayed old 401. Web Locks serialize refreshes
+  across supported same-origin tabs; `/me` is rechecked inside the lock so another
+  tab's refreshed cookies are reused. Without Web Locks, only same-tab requests
+  are coordinated. No automatic retry of the refresh request itself is performed.
+- `app/(protected)/layout.tsx` checks `/api/auth/me` for all protected pages.
+  Explore lives in that group without changing its `/explore` URL. Add future
+  private pages there; signin/signup stay outside and are never blocked by a
+  session bootstrap request. Protected API routes still require backend middleware.
+- Private query keys start with `["private", userId]`. A final protected 401 clears
+  the displayed session/private queries. Login also resets old session queries.
+- Strict backend reuse detection remains enabled, with no grace window. A lost
+  refresh response may require signing in again. Multi-tab cookie behavior still
+  needs real-browser verification; adapter tests only simulate the lock protocol.
 - No GPS permission request or automatic discovery opt-in happens during auth.
 - Validation matches the current backend, including its 8-character minimum.
 - React Hook Form handles field validation without frontend Zod. Backend Zod

@@ -1,28 +1,31 @@
 # FynD backend
 
-Signup and login API using Express, Zod, bcrypt (cost 12), JWT access tokens,
+Signup and login API using Express, Zod, bcrypt (cost 10), JWT access tokens,
 and PostgreSQL through the shared `db` package.
 
 ## Refresh session
 
 `POST /api/auth/refresh` uses the `refreshToken` HttpOnly cookie issued by login.
-No access token or request body is required. The request must include an `Origin`
-header exactly matching `WEB_ORIGIN` (also set this header when testing in Postman).
+No access token or request body is required. All API requests require
+`X-FynD-Client: web`. A supplied Origin must match `WEB_ORIGIN`. CORS permits only
+that frontend origin. Include these headers when testing with Postman.
 
-On success it returns `{ user, accessToken, expiresIn }` and replaces the cookie.
+On success it returns `{ user }` and replaces both HttpOnly cookies. Tokens are
+not returned in JSON.
 The previous refresh token is consumed/revoked, its replacement is stored only
 as a hash, and the same session keeps its original expiry. A reused token revokes
-the session and all its refresh tokens. Invalid credentials clear the cookie;
+the session and all its refresh tokens. Invalid refresh credentials clear both cookies;
 database/server errors do not. Rotation is serialized using the session row in a
 database transaction. No schema migration is required.
 
 Refresh has its own 120-request/15-minute IP limit, separate from the shared
 20-attempt signup/login limit. Cookie options remain HttpOnly, SameSite=Strict,
-Path=/api/auth, and Secure in production. Cross-site deployments require a
+the refresh cookie uses Path=/api/auth and the access cookie uses Path=/api.
+Both use Secure in production. Cross-site deployments require a
 separate cookie/CSRF configuration review.
 
-Frontend restoration is not implemented by this backend change. Clients must
-coordinate concurrent refreshes (including across tabs): replaying the same old
+The web frontend coordinates refresh with a shared promise and, where available,
+Web Locks across same-origin tabs. Clients must coordinate refresh: replaying the same old
 token deliberately invalidates the session. A lost rotation response may require
 sign-in again; do not blindly retry a consumed refresh token.
 
@@ -65,7 +68,7 @@ pnpm --filter backend dev
 
 Returns 201 and safe user details. Duplicate email/username returns 409. Only
 `User` is created: no profile or location, and discovery remains off.
-Emails/usernames are normalized to lowercase. Passwords require 12 characters
+Emails/usernames are normalized to lowercase. Passwords require 8 characters
 and at most 72 UTF-8 bytes, and are never trimmed or lowercased.
 
 `POST /api/auth/login`
@@ -74,28 +77,27 @@ and at most 72 UTF-8 bytes, and are never trimmed or lowercased.
 {"email":"rahul@example.com","password":"a-long-password-you-choose"}
 ```
 
-Login accepts email and password. Returns a 15-minute access JWT and safe
-user details. Invalid credentials return 401. Creates a 30-day web session and
-stores only the SHA-256 hash of a random refresh token. The raw refresh token is
-sent in an HttpOnly, SameSite=Strict cookie, scoped to `/api/auth`; production
-cookies also use Secure. The web frontend must use `credentials: "include"`
-and keep the access token in memory.
+Login accepts email and password and returns safe user details. Invalid
+credentials return 401. Creates a 30-day web session and stores only the SHA-256
+hash of a random refresh token. The 15-minute access JWT and refresh token are
+sent as separate HttpOnly, SameSite=Strict cookies. Axios uses
+`withCredentials: true`; no tokens are stored in frontend JavaScript.
 
 Cookie settings assume the production web frontend and API share a site
 (for example `app.example.com` and `api.example.com`) and use HTTPS.
 `WEB_ORIGIN` is the exact allowed frontend origin, without a trailing slash.
 
-`GET /api/auth/me` is protected by `requireAuth`. Send the access token returned
-by login as `Authorization: Bearer YOUR_ACCESS_TOKEN`. Returns `{ "userId": "..." }`.
+`GET /api/auth/me` is protected by `requireAuth` and reads the access cookie.
+Returns `{ "userId": "..." }`. Bearer headers are no longer used for this web API.
 Missing/invalid/expired tokens and ended sessions return 401. Middleware verifies
 the JWT signature, algorithm, issuer, audience, expiry, and UUID claims, then
 checks that its session belongs to the user, is unrevoked, and has not expired.
 Protected handlers can read `req.auth.userId` and `req.auth.sessionId`.
 
-Refresh-token rotation endpoints,
-logout, email verification, and
-password reset are not implemented yet. After the access token expires, login
-is needed again until refresh is implemented. These routes are currently for
+Missing/expired access cookies return `ACCESS_TOKEN_MISSING` or
+`ACCESS_TOKEN_EXPIRED` with 401, allowing the frontend to refresh and retry once.
+Other authentication failures must not trigger rotation. Logout, email verification,
+and password reset are not implemented yet. These routes are currently for
 web clients; native token storage/transport will be added with mobile auth.
 
 The auth router allows 20 requests per IP per 15 minutes using an in-memory
@@ -105,7 +107,7 @@ do not blindly trust forwarded headers.
 
 ## Location endpoints
 
-All four endpoints require `Authorization: Bearer ACCESS_TOKEN`:
+All location endpoints require the access cookie and `X-FynD-Client: web`:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ adding `locationUpdatesEnabled` must be applied before using these endpoints.
 ## Running checks
 
 `POST /api/v1/locations/nearby` accepts numeric `latitude`, `longitude`, and
-integer `radiusMeters` (1–10000) with the same Bearer authentication. Coordinates
+integer `radiusMeters` (1–10000) with the same cookie authentication. Coordinates
 are used only as the search centre and are not saved. It returns the closest
 100 discoverable users with unexpired positions, excluding the caller. Neither
 `locationMode` nor `locationUpdatesEnabled` filters these results. Private

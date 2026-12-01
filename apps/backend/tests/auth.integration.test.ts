@@ -29,7 +29,7 @@ test("signup and login persist secure account/session records", {
 
   const post = (path: string, body: unknown, origin = process.env.WEB_ORIGIN!) => fetch(`${base}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: origin },
+    headers: { "Content-Type": "application/json", Origin: origin, "X-FynD-Client": "web" },
     body: JSON.stringify(body),
   });
 
@@ -67,14 +67,19 @@ test("signup and login persist secure account/session records", {
       const body = await response.json();
       assert.equal("passwordHash" in body.user, false);
       assert.equal("refreshToken" in body, false);
-      const claims = jwt.verify(body.accessToken, process.env.JWT_ACCESS_SECRET!, {
+      assert.equal("accessToken" in body, false);
+      const cookies = response.headers.getSetCookie();
+      const accessCookie = cookies.find((value) => value.startsWith("accessToken="))!;
+      const accessToken = accessCookie.match(/^accessToken=([^;]+)/)?.[1];
+      assert.ok(accessToken);
+      const claims = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET!, {
         algorithms: ["HS256"], issuer: "fynd-api", audience: "fynd-client",
       });
       assert.ok(typeof claims !== "string");
       assert.equal(claims.sub, user.id);
       assert.equal(claims.exp! - claims.iat!, 900);
 
-      const cookie = response.headers.get("set-cookie")!;
+      const cookie = cookies.find((value) => value.startsWith("refreshToken="))!;
       assert.match(cookie, /HttpOnly/i);
       assert.match(cookie, /SameSite=Strict/i);
       assert.match(cookie, /Path=\/api\/auth/i);

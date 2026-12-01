@@ -8,12 +8,18 @@ import { AuthError } from "./modules/auth/auth.service.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
 import { locationRouter } from "./modules/location/location.routes.js";
 import { LocationError } from "./modules/location/location.service.js";
+// import { requireBrowserClient } from "./middleware/browser-client.middleware.js";
 
 export const app: Express = express();
 
-app.use(cors({ origin: env.WEB_ORIGIN, credentials: true }));
+app.use(cors({
+  origin: new URL(env.WEB_ORIGIN).origin,
+  credentials: true,
+  allowedHeaders: ["Content-Type", "X-FynD-Client"],
+}));
 app.use(express.json({ limit: "16kb" }));
 app.use(cookieParser());  
+// app.use("/api", requireBrowserClient);
 app.use("/api/auth", authRouter);
 app.use("/api/locations", requireAuth, locationRouter);
 

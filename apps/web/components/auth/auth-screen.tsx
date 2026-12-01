@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AuthArtwork, Brand } from "./auth-artwork";
-import { submitAuth, type AuthFields } from "../../lib/auth";
+import { sessionQueryKey, submitAuth, type AuthFields } from "../../lib/auth";
 
 export function AuthScreen({ mode }: { mode: "signup" | "signin" }) {
+  const queryClient = useQueryClient();
   const signup = mode === "signup";
   const [showPassword, setShowPassword] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm<AuthFields>({
@@ -20,6 +21,13 @@ export function AuthScreen({ mode }: { mode: "signup" | "signin" }) {
     // Do not queue credentials for replay when the browser comes back online.
     networkMode: "always",
     gcTime: 0,
+    onSuccess: async () => {
+      if (mode !== "signin") return;
+      await queryClient.cancelQueries({ queryKey: sessionQueryKey });
+      await queryClient.cancelQueries({ queryKey: ["private"] });
+      queryClient.removeQueries({ queryKey: sessionQueryKey });
+      queryClient.removeQueries({ queryKey: ["private"] });
+    },
   });
   const isSubmitting = authMutation.isPending;
   const success = authMutation.isSuccess
