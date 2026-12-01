@@ -18,8 +18,9 @@ to http://localhost:3000 (or your actual frontend origin), and run the backend.
 
 - Signup posts to `/api/auth/register`, then offers a sign-in link.
 - Signin posts to `/api/auth/login`, includes cookies, and shows success.
-- Access tokens stay in memory, not localStorage. Until refresh is implemented,
-  reload requires another login. The map destination is not implemented here.
+- Access tokens stay in memory, not localStorage. Until frontend refresh is implemented,
+  reload requires another login. The success screen links to `/explore` using
+  client-side navigation, which preserves the in-memory token.
 - No GPS permission request or automatic discovery opt-in happens during auth.
 - Validation matches the current backend, including its 8-character minimum.
 - React Hook Form handles field validation without frontend Zod. Backend Zod

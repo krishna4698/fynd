@@ -3,6 +3,32 @@
 Signup and login API using Express, Zod, bcrypt (cost 12), JWT access tokens,
 and PostgreSQL through the shared `db` package.
 
+## Refresh session
+
+`POST /api/auth/refresh` uses the `refreshToken` HttpOnly cookie issued by login.
+No access token or request body is required. The request must include an `Origin`
+header exactly matching `WEB_ORIGIN` (also set this header when testing in Postman).
+
+On success it returns `{ user, accessToken, expiresIn }` and replaces the cookie.
+The previous refresh token is consumed/revoked, its replacement is stored only
+as a hash, and the same session keeps its original expiry. A reused token revokes
+the session and all its refresh tokens. Invalid credentials clear the cookie;
+database/server errors do not. Rotation is serialized using the session row in a
+database transaction. No schema migration is required.
+
+Refresh has its own 120-request/15-minute IP limit, separate from the shared
+20-attempt signup/login limit. Cookie options remain HttpOnly, SameSite=Strict,
+Path=/api/auth, and Secure in production. Cross-site deployments require a
+separate cookie/CSRF configuration review.
+
+Frontend restoration is not implemented by this backend change. Clients must
+coordinate concurrent refreshes (including across tabs): replaying the same old
+token deliberately invalidates the session. A lost rotation response may require
+sign-in again; do not blindly retry a consumed refresh token.
+
+The refresh unit/HTTP tests use a mocked transaction and never connect to the
+database. Real PostgreSQL concurrency and rollback still require integration testing.
+
 ## Setup
 
 From the repository root, install dependencies:

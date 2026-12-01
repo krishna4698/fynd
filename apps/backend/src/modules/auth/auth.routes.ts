@@ -75,6 +75,10 @@ authRouter.post("/login", credentialsLimiter, async (req, res) => {
   }
 
   const resultData = await login(result.data);
+  res.cookie("accessToken", resultData.accessToken, {
+    ...refreshCookieOptions,
+    expires:15*60*60*1000;
+  })
   res.cookie("refreshToken", resultData.refreshToken, {
     ...refreshCookieOptions,
     expires: resultData.expiresAt,

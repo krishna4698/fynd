@@ -14,6 +14,7 @@
     "@repo/ui": "workspace:*",
     "@tanstack/react-query": "^5.90.0",
     "axios": "^1.13.2",
+    "maplibre-gl": "^6.20.0",
     "next": "16.3.8",
     "react": "19.2.8",
     "react-dom": "19.2.8",

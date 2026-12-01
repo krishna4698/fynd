@@ -44,7 +44,8 @@ export function AuthScreen({ mode }: { mode: "signup" | "signin" }) {
 
         {success ? <div className="mt-8 rounded-3xl bg-teal-50 p-6" role="status">
           <h2 className="text-xl font-bold text-[#00685f]">{success}</h2>
-          <p className="mt-2 leading-relaxed text-[#53635f]">{signup ? "Sign in with your email and password to continue." : "Login successful. The Explore map is the next screen we’re building."}</p>
+          <p className="mt-2 leading-relaxed text-[#53635f]">{signup ? "Sign in with your email and password to continue." : "You're signed in. Open Explore to discover people nearby."}</p>
+          {!signup && <Link href="/explore" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-[#00685f] px-6 font-semibold text-white">Open Explore</Link>}
           {signup && <Link href="/signin" className="mt-5 inline-flex min-h-12 items-center rounded-full bg-[#00685f] px-6 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-4">Go to sign in</Link>}
         </div> : <form className="mt-5 space-y-3" onSubmit={handleSubmit(onSubmit)} noValidate>
           {errorMessage && <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">{errorMessage}</p>}
