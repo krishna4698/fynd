@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useContext, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authErrorMessage, getCurrentSession, sessionQueryKey, type Session } from "../../lib/auth";
+import AppSidebar from "../app-sidebar";
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -41,6 +42,9 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   </main>;
 
   return <SessionContext.Provider key={session.data.userId} value={session.data}>
-    {children}
+    <div className="flex min-h-dvh flex-col bg-[#f7f9ff] lg:flex-row">
+      <AppSidebar />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
   </SessionContext.Provider>;
 }

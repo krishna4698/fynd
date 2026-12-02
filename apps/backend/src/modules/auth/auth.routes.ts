@@ -58,7 +58,7 @@ authRouter.post("/login", credentialsLimiter, async (req, res) => {
   }
 
   const resultData = await login(result.data);
-  console.log(resultData.accessToken)
+  // console.log(resultData.accessToken)
   setAuthCookies(res, resultData);
   res.status(200).json({
     message: "Logged in successfully",

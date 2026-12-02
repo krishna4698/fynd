@@ -4,7 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Brand } from "../auth/auth-artwork";
+import PersonAvatar from "./person-avatar";
+import ProfilePanel from "./profile-panel";
 import { useSession } from "../auth/protected-layout";
 import { getCurrentLocation } from "../../lib/geolocation";
 import {
@@ -94,29 +95,41 @@ export default function ExploreScreen() {
     }
   }
 
-  return <main className="flex min-h-dvh flex-col bg-[#f7f9ff] lg:h-dvh lg:flex-row">
-    <aside className="order-2 space-y-5 p-5 lg:order-1 lg:w-[360px] lg:shrink-0 lg:overflow-y-auto">
-      <header className="space-y-4">
-        <Brand />
-        <div><span className="rounded-full bg-[#ffe24c] px-3 py-1 text-xs font-bold">YOUR WORLD, NEAR AND FAR</span>
-          <h1 className="mt-3 text-2xl font-extrabold tracking-tight">Explore people</h1>
-          <p className="mt-1 text-sm leading-relaxed text-slate-600">Move the map and tap “Search this area”. Your saved location stays unchanged.</p>
+  return <main className="flex min-h-[calc(100dvh-5rem)] flex-col bg-[#f7f9ff] lg:h-dvh lg:min-h-0 lg:overflow-hidden">
+    <header className="flex min-h-18 shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 lg:px-7">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[#edf3ff] px-4 py-2 text-sm font-medium text-[#29443e]">
+        <svg className="size-4 text-[#00685f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z" /></svg>
+        Your world, a little closer
+      </span>
+      <p className="text-sm text-[#60716c]">Explore a place. Discover its people.</p>
+    </header>
+    <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+    <aside aria-label="Nearby people" className="order-2 space-y-5 border-r border-slate-100 bg-white p-5 lg:order-1 lg:w-[340px] lg:shrink-0 lg:overflow-y-auto xl:w-[370px] xl:p-6">
+      <header>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold tracking-tight">Discover Nearby</h1>
+          {nearby.isSuccess && <span className="rounded-full bg-[#a4f3e5] px-2 py-1 text-xs font-semibold text-[#005b52]">{users.length}{nearby.data.truncated ? "+" : ""}</span>}
         </div>
+        <p className="mt-2 text-sm leading-6 text-[#60716c]">Move the map and choose “Search this area”. Your saved location stays unchanged.</p>
       </header>
 
-      <div className="flex items-end gap-3">
-        <label className="flex-1 text-sm font-semibold">Search radius
-          <select value={radiusMeters} onChange={(event) => { setRadiusMeters(Number(event.target.value)); setSelectedId(null); }} className="mt-2 min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-3">
-            <option value={1000}>1 km</option><option value={2000}>2 km</option>
-            <option value={5000}>5 km</option><option value={10000}>10 km</option>
-          </select>
-        </label>
-        <button type="button" disabled={!searchCenter || nearby.isFetching} onClick={() => void nearby.refetch()} className="min-h-12 rounded-full bg-white px-4 text-sm font-semibold text-[#00685f] shadow-sm disabled:opacity-50">Refresh</button>
+      <div>
+        <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[#60716c]">
+          <span>Discovery radius</span><span className="text-[#00685f]">{radiusMeters / 1000} km</span>
+        </div>
+        <div role="group" aria-label="Discovery radius" className="flex rounded-full bg-[#eff4fd] p-1">
+          {[1000, 2000, 5000, 10000].map((radius) => <button key={radius} type="button" aria-pressed={radiusMeters === radius}
+            onClick={() => { setRadiusMeters(radius); setSelectedId(null); }}
+            className="min-h-10 flex-1 rounded-full text-sm font-medium text-[#29443e] transition-colors hover:bg-[#dfe9f5] focus-visible:outline-2 focus-visible:outline-teal-700 aria-pressed:bg-[#00685f] aria-pressed:text-white">{radius / 1000} km</button>)}
+        </div>
       </div>
-      {searchCenter && <p className="text-xs text-slate-600">Search centre: {searchCenter.latitude.toFixed(4)}, {searchCenter.longitude.toFixed(4)}. Distances are from this point, not necessarily from you.</p>}
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#eff4fd] px-4 py-2">
+        <p className="text-xs leading-5 text-[#526863]">{searchCenter ? <>Search centre<br /><span className="font-medium text-[#29443e]">{searchCenter.latitude.toFixed(3)}, {searchCenter.longitude.toFixed(3)}</span></> : "Choose an area on the map"}</p>
+        <button type="button" disabled={!searchCenter || nearby.isFetching} onClick={() => void nearby.refetch()} className="min-h-11 rounded-full px-2 text-sm font-semibold text-[#00685f] disabled:opacity-50">Refresh</button>
+      </div>
 
-      <details className="rounded-3xl bg-white p-4 shadow-sm">
-        <summary className="cursor-pointer py-2 font-semibold text-[#00685f]">My location & sharing</summary>
+      <details id="location-sharing" className="scroll-mt-24 rounded-2xl border border-slate-100 bg-[#fafcfe] px-4 py-2">
+        <summary className="cursor-pointer py-2 text-sm font-semibold text-[#00685f]">My location & sharing</summary>
         <div className="mt-3 space-y-4">
           <p className="text-sm leading-relaxed text-slate-600">“Use my location” enables updates and saves your current coordinates once. If discovery is already on, other users can see the updated location.</p>
           <button type="button" disabled={busy} onClick={() => { changeSettings.reset(); captureLocation.mutate(); }} className="min-h-12 w-full rounded-full bg-[#00685f] px-4 font-semibold text-white disabled:opacity-50">
@@ -143,25 +156,29 @@ export default function ExploreScreen() {
       {nearby.isSuccess && users.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-slate-600">No discoverable people found in this area.</p>}
       {!nearby.isError && nearby.data?.truncated && <p className="rounded-2xl bg-yellow-50 p-3 text-sm text-amber-900">Showing the nearest 100 people to the search centre. Additional people are not displayed.</p>}
 
-      {selected && <section aria-label="Selected profile" className="rounded-3xl bg-[#e1f4ef] p-4">
-        <button type="button" onClick={() => setSelectedId(null)} className="float-right min-h-11 px-2 text-sm underline">Close</button>
-        <h2 className="pt-2 text-lg font-bold">{selected.fullName || selected.username}</h2>
-        <p className="text-sm text-slate-600">@{selected.username}</p>
-        {selected.visibility === "PUBLIC" ? selected.bio && <p className="mt-3 text-sm leading-relaxed">{selected.bio}</p> : <p className="mt-3 text-sm font-medium">Private profile</p>}
-        <p className="mt-3 text-xs text-slate-600">Location recorded: {new Date(selected.recordedAt).toLocaleString()}</p>
-      </section>}
-
-      <ul className="space-y-2">
+      {nearby.isSuccess && <p className="text-xs font-medium tracking-wide text-[#60716c]">{users.length} people discovered · {radiusMeters / 1000} km search radius</p>}
+      <ul className="space-y-3">
         {users.map((user) => <li key={user.userId}>
-          <button type="button" onClick={() => setSelectedId(user.userId)} aria-pressed={selectedId === user.userId} className="flex w-full items-center gap-3 rounded-2xl border border-transparent bg-white p-3 text-left shadow-sm aria-pressed:border-teal-700">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[#89f5e7] font-bold text-[#00685f]">{(user.fullName || user.username).slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0"><span className="block truncate font-semibold">{user.fullName || user.username}</span><span className="text-sm text-slate-600">{user.distanceMeters} m from search centre</span></span>
+          <button type="button" onClick={() => setSelectedId(user.userId)} aria-label={`View profile of ${user.fullName || user.username}`} aria-controls="nearby-profile" aria-pressed={selectedId === user.userId}
+            className="block w-full rounded-2xl border border-slate-100 bg-white p-4 text-left transition-colors hover:bg-[#f6f9fe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 aria-pressed:border-[#00685f] aria-pressed:bg-[#eff4fd] aria-pressed:shadow-sm">
+            <span className="flex items-center gap-3">
+              <PersonAvatar name={user.fullName || user.username} photoUrl={user.photoUrl} />
+              <span className="min-w-0 flex-1"><span className="block truncate text-lg font-semibold tracking-tight">{user.fullName || user.username}</span><span className="block truncate text-sm text-[#60716c]">@{user.username}</span></span>
+              <span className="shrink-0 rounded-full bg-[#d0faf3] px-2 py-1 text-xs font-medium text-[#005b52]">{user.distanceMeters.toLocaleString()} m</span>
+            </span>
+            <span className="mt-4 block text-sm leading-6 text-[#526863]">{user.visibility === "PRIVATE" ? "Private profile · Bio hidden" : <span className="line-clamp-2">{user.bio || "No bio added yet."}</span>}</span>
+            <span className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-[#60716c]">Saved {new Date(user.recordedAt).toLocaleDateString()}</span>
+              <span className="rounded-full bg-[#00685f] px-3 py-1.5 text-xs font-semibold text-white">View Profile</span>
+            </span>
           </button>
         </li>)}
       </ul>
     </aside>
-    <section aria-label="Map" className="order-1 h-[55dvh] min-h-80 lg:order-2 lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1">
+    <section aria-label="Map" className="relative order-1 h-[55dvh] min-h-80 lg:order-2 lg:h-full lg:min-h-0 lg:min-w-0 lg:flex-1">
       <NearbyMap ownLocation={ownLocation} searchCenter={searchCenter} radiusMeters={radiusMeters} users={users} selectedId={selectedId} onSelect={setSelectedId} onSearch={searchAt} />
+      {selected && <ProfilePanel key={selected.userId} user={selected} onClose={() => setSelectedId(null)} />}
     </section>
+    </div>
   </main>;
 }

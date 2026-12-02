@@ -8,6 +8,7 @@ import { AuthError } from "./modules/auth/auth.service.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
 import { locationRouter } from "./modules/location/location.routes.js";
 import { LocationError } from "./modules/location/location.service.js";
+import { profileRouter } from "./modules/profile/profile.routes.js";
 // import { requireBrowserClient } from "./middleware/browser-client.middleware.js";
 
 export const app: Express = express();
@@ -22,6 +23,7 @@ app.use(cookieParser());
 // app.use("/api", requireBrowserClient);
 app.use("/api/auth", authRouter);
 app.use("/api/locations", requireAuth, locationRouter);
+app.use("/api/userprofile", profileRouter)
 
 app.get("/api/auth/me", requireAuth, (req, res) => {
   res.json({ userId: req.auth!.userId });

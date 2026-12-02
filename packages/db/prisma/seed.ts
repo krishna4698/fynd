@@ -3,9 +3,8 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { prisma, ProfileVisibility, LocationMode } from "../src/index.js";
 
-// Change these to your own city coordinates if you want
-const CENTER_LAT = 12.9716;
-const CENTER_LNG = 77.5946;
+const CENTER_LAT = 28.621182948816934;
+const CENTER_LNG = 77.41837948443337;
 
 const FIRST_NAMES = [
   "Aarav",
@@ -18,6 +17,11 @@ const FIRST_NAMES = [
   "Diya",
   "Arjun",
   "Sanya",
+  "Dev",
+  "Nisha",
+  "Karan",
+  "Priya",
+  "Rahul",
 ];
 
 const LAST_NAMES = [
@@ -61,46 +65,21 @@ function offsetCoordinates(
 
 async function main() {
   const now = new Date();
-  const futureExpiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-  const pastExpiry = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const passwordHash = await bcrypt.hash("SeedPass123!", 10);
 
   const usersData = [];
   const profilesData = [];
   const locationsData = [];
 
-  for (let i = 1; i <= 50; i++) {
+  for (let i = 1; i <= 15; i++) {
     const id = randomUUID();
-    const first = FIRST_NAMES[(i - 1) % FIRST_NAMES.length]!;
-    const last =
-      LAST_NAMES[Math.floor((i - 1) / FIRST_NAMES.length) % LAST_NAMES.length]!;
+    const first = FIRST_NAMES[i - 1]!;
+    const last = LAST_NAMES[(i - 1) % LAST_NAMES.length]!;
     const angleRad = ((i * 137.5) % 360) * (Math.PI / 180);
 
-    let distanceMeters: number;
-    let nearbyDiscoveryEnabled = true;
-    let locationUpdatesEnabled = true;
-    let locationMode: LocationMode = LocationMode.LIVE;
-    let expiresAt = futureExpiry;
-
-    if (i <= 35) {
-      // 35 active users spread from 250m to 9.5km
-      distanceMeters = 250 + Math.round(((i - 1) / 34) * 9250);
-    } else if (i <= 40) {
-      // 5 users outside max 10km radius (11km to 18km)
-      distanceMeters = 11_000 + (i - 36) * 1750;
-    } else if (i <= 45) {
-      // 5 users close by, but discovery disabled
-      distanceMeters = 300 + (i - 41) * 150;
-      nearbyDiscoveryEnabled = false;
-      locationUpdatesEnabled = false;
-      locationMode = LocationMode.HIDDEN;
-    } else {
-      // 5 users close by, but expired locations
-      distanceMeters = 350 + (i - 46) * 150;
-      locationMode = LocationMode.LAST_KNOWN;
-      expiresAt = pastExpiry;
-    }
-
+    // Spread evenly from 200 m up to 9.5 km around your location
+    const distanceMeters = 200 + Math.round(((i - 1) / 14) * 9300);
     const coords = offsetCoordinates(
       CENTER_LAT,
       CENTER_LNG,
@@ -114,9 +93,9 @@ async function main() {
       email: `user${i}@seed.fynd.local`,
       username: `seed_${first.toLowerCase()}_${i}`,
       passwordHash,
-      locationUpdatesEnabled,
-      nearbyDiscoveryEnabled,
-      locationMode,
+      locationUpdatesEnabled: true,
+      nearbyDiscoveryEnabled: true,
+      locationMode: LocationMode.LIVE,
       emailVerifiedAt: now,
     });
 
@@ -140,20 +119,22 @@ async function main() {
     });
   }
 
-  await prisma.$transaction(async (tx) => {
-    await tx.user.deleteMany({
-      where: { email: { endsWith: "@seed.fynd.local" } },
-    });
-    await tx.user.createMany({ data: usersData });
-    await tx.userProfile.createMany({ data: profilesData });
-    await tx.location.createMany({ data: locationsData });
-  },
-  {maxWait:15000}
-);
+  // Wake Neon compute up before opening the transaction
+  await prisma.$queryRaw`SELECT 1`;
 
-  console.log(
-    "Seeded 50 users (35 active <=9.5km, 5 >10km, 5 hidden, 5 expired).",
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.user.deleteMany({
+        where: { email: { endsWith: "@seed.fynd.local" } },
+      });
+      await tx.user.createMany({ data: usersData });
+      await tx.userProfile.createMany({ data: profilesData });
+      await tx.location.createMany({ data: locationsData });
+    },
+    { maxWait: 15_000, timeout: 30_000 },
   );
+
+  console.log("Seeded 15 nearby active users (200 m to 9.5 km around your location).");
 }
 
 main()

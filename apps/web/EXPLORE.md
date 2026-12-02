@@ -1,5 +1,15 @@
 # Explore map
 
+The protected layout includes a shared Explore / Profile / Settings navigation
+rail (a compact top bar on mobile). The logo links to `/explore`. Profile and
+Settings currently have clearly labeled placeholder pages, not profile APIs.
+
+Select a person in the list or on the map to open the right-side preview panel.
+It shows the returned profile fields, distance from the search centre and saved
+location timestamp. Private bios stay hidden. Close it with the close button or
+Escape while focused inside it. Wave and Direct Ping only show a coming-soon
+message; they do not send requests or notifications.
+
 Install declared dependencies with `pnpm install` at the repository root, then
 start the web app and backend. Sign in and use the Open Explore link. Refreshing
 the page checks the shared cookie session and refreshes expired access through

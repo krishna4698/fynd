@@ -1,12 +1,13 @@
 import Image from "next/image";
+import Link from "next/link";
 
 export function Brand() {
-  return <div className="flex items-center gap-3">
+  return <Link href="/explore" aria-label="FynD home — Explore" className="inline-flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-700">
     <span className="flex size-11 items-center justify-center rounded-full bg-[#00685f] text-white shadow-md">
       <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z" /><path d="m10 14 5-5" /></svg>
     </span>
     <span className="text-3xl font-extrabold tracking-tight">FynD<span className="mt-0.5 block text-[10px] font-semibold tracking-[0.15em] text-[#526863]">YOUR WORLD, A LITTLE CLOSER</span></span>
-  </div>;
+  </Link>;
 }
 
 export function AuthArtwork({ signup }: { signup: boolean }) {
