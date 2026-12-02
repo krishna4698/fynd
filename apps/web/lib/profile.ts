@@ -20,7 +20,6 @@ export async function getMyProfile(signal?: AbortSignal) {
   );
   return data.profile;
 }
-
-export async function updateProfile(input: ProfileInput) {
+export async function updateProfile(input: Partial<ProfileInput>) {
   await api.patch("/api/userprofile/update", input);
 }
