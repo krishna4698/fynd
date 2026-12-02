@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import PersonAvatar from "./person-avatar";
 import ProfilePanel from "./profile-panel";
@@ -96,11 +96,34 @@ export default function ExploreScreen() {
     }
   }
 
+const [locationName, setLocationName] = useState("");
+useEffect(() => {
+  if (location?.latitude == null || location?.longitude == null) return;
+
+  async function getLocationName() {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${location?.latitude}&lon=${location?.longitude}&format=json`
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch location");
+
+      const data = await response.json();
+
+      setLocationName(data.display_name);
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
+  getLocationName();
+}, [location?.latitude, location?.longitude]);
+
   return <main className="flex min-h-[calc(100dvh-4rem)] flex-col bg-[#f7f9ff] lg:h-dvh lg:min-h-0 lg:overflow-hidden">
     <header className="hidden min-h-16 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3 lg:flex lg:px-6">
       <span className="inline-flex items-center gap-2 rounded-full bg-[#edf3ff] px-4 py-2 text-sm font-medium text-[#29443e]">
         <svg className="size-4 text-[#00685f]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m21 3-7 18-4-7-7-4 18-7Z" /></svg>
-        Your world, a little closer
+         {locationName}
       </span>
       <p className="text-sm text-[#60716c]">Explore a place. Discover its people.</p>
     </header>
