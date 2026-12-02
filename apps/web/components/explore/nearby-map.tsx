@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Map, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { Map, Marker, NavigationControl, AttributionControl, setWorkerUrl } from "maplibre-gl";
 import type { Coordinates, NearbyUser } from "../../lib/locations";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
@@ -31,6 +31,7 @@ export default function NearbyMap({ ownLocation, searchCenter, radiusMeters, use
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: [78.96, 20.59], // Overview only, not the user's location.
         zoom: 4,
+        attributionControl: false,
       });
     } catch {
       setMapError(true);
@@ -38,6 +39,7 @@ export default function NearbyMap({ ownLocation, searchCenter, radiusMeters, use
     }
     mapRef.current = map;
     map.addControl(new NavigationControl(), "top-right");
+    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
     map.on("load", () => setReady(true));
     map.on("error", () => setMapError(true));
     const observer = new ResizeObserver(() => map.resize());
@@ -115,7 +117,7 @@ export default function NearbyMap({ ownLocation, searchCenter, radiusMeters, use
     <div ref={container} aria-label="Nearby people map" className="h-full w-full" />
     <div className="absolute left-4 right-14 top-4 flex flex-wrap gap-2">
       <button type="button" disabled={!ready} onClick={searchArea} className="min-h-11 rounded-full bg-[#00685f] px-5 text-sm font-bold text-white shadow-lg disabled:opacity-50">Search this area</button>
-      {ownLocation && <button type="button" onClick={() => onSearch(ownLocation)} className="min-h-11 rounded-full bg-white px-4 text-sm font-semibold shadow-lg">Around my saved location</button>}
+      {ownLocation && <button type="button" aria-label="Search around my saved location" onClick={() => onSearch(ownLocation)} className="min-h-11 rounded-full bg-white px-4 text-sm font-semibold shadow-lg">My saved location</button>}
     </div>
     {mapError && <p role="alert" className="absolute left-4 right-14 top-20 rounded-2xl bg-white p-3 text-sm text-rose-800 shadow">Some map content could not load. Check your connection and reload; the people list remains available.</p>}
     {!ready && !mapError && <p role="status" className="absolute bottom-12 left-4 rounded-xl bg-white p-3 text-sm shadow">Loading map…</p>}

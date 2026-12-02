@@ -11,19 +11,22 @@ const items = [
 
 export default function AppSidebar() {
   const pathname = usePathname();
+  const title = pathname?.startsWith("/profile/edit") ? "Edit profile"
+    : items.find((item) => pathname?.startsWith(item.href))?.label ?? "Explore";
 
-  return <aside className="sticky top-0 z-40 flex h-20 shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 lg:h-dvh lg:w-24 lg:flex-col lg:justify-start lg:border-b-0 lg:border-r lg:px-2 lg:py-7">
+  return <aside className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-slate-100 bg-white px-4 lg:h-dvh lg:w-20 lg:flex-col lg:justify-start lg:border-b-0 lg:border-r lg:px-2 lg:py-5">
     <Link href="/explore" aria-label="FynD home — Explore" className="flex items-center gap-2 rounded-xl text-[#00685f] focus-visible:outline-2 focus-visible:outline-offset-4 lg:flex-col lg:gap-1">
       <svg className="size-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
         <path d="m21 3-7 18-4-7-7-4 18-7Z" /><path d="m10 14 5-5" />
       </svg>
       <span className="text-xl font-extrabold tracking-tight">FynD</span>
     </Link>
-    <nav aria-label="Main navigation" className="flex gap-1 lg:mt-12 lg:w-full lg:flex-col lg:gap-4">
+    <span className="text-sm font-semibold text-slate-600 lg:hidden">{title}</span>
+    <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 gap-2 border-t border-slate-100 bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:static lg:mt-8 lg:flex lg:w-full lg:flex-col lg:gap-3 lg:border-0 lg:bg-transparent lg:p-0">
       {items.map((item) => {
         const active = pathname === item.href || pathname?.startsWith(item.href + "/");
         return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined}
-          className={`flex min-h-14 min-w-14 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 lg:min-h-18 ${active ? "bg-[#00685f] text-white shadow-sm" : "text-[#526863] hover:bg-[#eff4fd] hover:text-[#00685f]"}`}>
+          className={`flex min-h-14 min-w-14 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 lg:min-h-16 ${active ? "bg-[#00685f] text-white shadow-sm" : "text-[#526863] hover:bg-[#eff4fd] hover:text-[#00685f]"}`}>
           <svg className="size-6" viewBox="-2 0 28 26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={item.path} /></svg>
           {item.label}
         </Link>;

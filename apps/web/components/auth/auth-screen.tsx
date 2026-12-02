@@ -47,7 +47,7 @@ export function AuthScreen({ mode }: { mode: "signup" | "signin" }) {
       <div className="mx-auto w-full max-w-[430px]">
         <div className="mb-6 lg:hidden"><Brand /></div>
         <span className="inline-flex rounded-full bg-[#ffe24c] px-3 py-1.5 text-xs font-bold tracking-wide text-[#263b3b]">LOCAL SOCIAL DISCOVERY</span>
-        <h1 className="mt-3 text-4xl font-extrabold tracking-[-0.045em]">{signup ? "Find your people." : "Welcome back."}</h1>
+        <h1 className="mt-3 text-3xl font-extrabold tracking-[-0.045em]">{signup ? "Find your people." : "Welcome back."}</h1>
         <p className="mt-3 text-base leading-relaxed text-[#53635f]">{signup ? "A new connection could be just around the corner. Start with an account." : "Your next connection is closer than you think. Sign in to explore."}</p>
 
         {success ? <div className="mt-8 rounded-3xl bg-teal-50 p-6" role="status">
@@ -92,7 +92,7 @@ export function AuthScreen({ mode }: { mode: "signup" | "signin" }) {
             </div>
             {errors.password && <p id="password-error" className="mt-2 text-sm text-rose-700">{errors.password.message}</p>}
           </div>
-          <button type="submit" disabled={isSubmitting} className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#00685f] px-5 font-bold text-white shadow-md shadow-teal-900/10 transition hover:bg-[#00564e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00685f] disabled:cursor-wait disabled:opacity-65">
+          <button type="submit" disabled={isSubmitting} className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#00685f] px-5 font-bold text-white shadow-md shadow-teal-900/10 transition hover:bg-[#00564e] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00685f] disabled:cursor-wait disabled:opacity-65">
             {isSubmitting && <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none" aria-hidden="true" />}
             {isSubmitting ? (signup ? "Creating account…" : "Signing in…") : signup ? "Create account" : "Sign in"}
           </button>

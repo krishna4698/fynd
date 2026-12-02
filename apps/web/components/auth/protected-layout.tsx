@@ -44,7 +44,7 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   return <SessionContext.Provider key={session.data.userId} value={session.data}>
     <div className="flex min-h-dvh flex-col bg-[#f7f9ff] lg:flex-row">
       <AppSidebar />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
     </div>
   </SessionContext.Provider>;
 }
