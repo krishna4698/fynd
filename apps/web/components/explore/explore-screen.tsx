@@ -8,6 +8,7 @@ import PersonAvatar from "./person-avatar";
 import ProfilePanel from "./profile-panel";
 import { useSession } from "../auth/protected-layout";
 import { getCurrentLocation } from "../../lib/geolocation";
+import { getDefaultRadius, searchRadii } from "../../lib/discovery-preferences";
 import {
   getSettings, getMyLocation, getNearbyUsers, updateSettings, saveLocation, locationError,
   type Coordinates, type LocationSettings, type NearbyUser,
@@ -23,7 +24,7 @@ export default function ExploreScreen() {
   const session = useSession();
   const locationKey = ["private", session.userId, "locations"] as const;
   const queryClient = useQueryClient();
-  const [radiusMeters, setRadiusMeters] = useState(2000);
+  const [radiusMeters, setRadiusMeters] = useState(() => getDefaultRadius(session.userId));
   const [searchArea, setSearchArea] = useState<Coordinates | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -117,8 +118,8 @@ export default function ExploreScreen() {
         <div className="mb-2 flex items-center justify-between text-xs font-semibold uppercase tracking-wide text-[#60716c]">
           <span>Discovery radius</span><span className="text-[#00685f]">{radiusMeters / 1000} km</span>
         </div>
-        <div role="group" aria-label="Discovery radius" className="flex rounded-full bg-[#eff4fd] p-1">
-          {[1000, 2000, 5000, 10000].map((radius) => <button key={radius} type="button" aria-pressed={radiusMeters === radius}
+        <div role="group" aria-label="Discovery radius" className="grid grid-cols-3 gap-1 rounded-2xl bg-[#eff4fd] p-1">
+          {searchRadii.map((radius) => <button key={radius} type="button" aria-pressed={radiusMeters === radius}
             onClick={() => { setRadiusMeters(radius); setSelectedId(null); }}
             className="min-h-10 flex-1 rounded-full text-sm font-medium text-[#29443e] transition-colors hover:bg-[#dfe9f5] focus-visible:outline-2 focus-visible:outline-teal-700 aria-pressed:bg-[#00685f] aria-pressed:text-white">{radius / 1000} km</button>)}
         </div>
