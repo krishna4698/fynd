@@ -1,159 +1,147 @@
-# Turborepo starter
+# FynD
 
-This Turborepo starter is maintained by the Turborepo core team.
+**A privacy-first, location-based social discovery and networking platform.**
 
-## Using this example
+FynD helps people opt in to sharing their presence, explore who is nearby on an interactive map, control their profile visibility, and connect in real time — built on a single shared backend and PostgreSQL database in a TypeScript monorepo.
 
-Run the following command:
+---
 
-```sh
-npx create-turbo@latest
+## Vision & What We Are Building
+
+FynD combines the live map experience of Snap Map with strict, user-controlled privacy:
+- **Consent-first location sharing:** Location updates and nearby discovery are disabled by default, expire automatically, and store only the latest position (no movement history).
+- **Interactive map discovery:** Pan any area or use your own saved coordinates to discover nearby people within a chosen radius, rendered with custom avatar markers on open-source map tiles.
+- **Social connections & real-time communication (in progress):** Friends, blocking, real-time pings, 1-to-1 WebSocket chat, and push notifications across Web and Mobile.
+
+---
+
+## What Has Been Built So Far
+
+### 1. Authentication & Session Management
+- **Backend (`apps/backend`):**
+  - User registration, login, and rotating refresh-token flow (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/refresh`, `GET /api/auth/me`)
+  - `bcrypt` password hashing, Zod validation, and endpoint-specific rate limiting
+  - Short-lived JWT access tokens (`15m`) + SHA-256 hashed refresh tokens stored per `Session` with automatic session revocation on token reuse
+  - `httpOnly` cookie authentication with CORS credentials support
+- **Web (`apps/web`):**
+  - Sign In (`/signin`), Sign Up (`/signup`), silent token refresh via Axios interceptors, and protected route layout
+
+### 2. Location Sharing & Geospatial Discovery
+- **Backend (`apps/backend` + PostgreSQL/PostGIS):**
+  - Opt-in location and discovery toggles (`GET /api/locations/settings`, `PATCH /api/locations/settings`)
+  - Latest-position upsert with 24-hour expiry and stale-timestamp protection (`PUT /api/locations/me`, `GET /api/locations/me`)
+  - PostGIS-powered nearby search (`POST /api/locations/nearby` using `ST_DWithin` and `ST_Distance`) up to 10 km, filtering out expired locations and discovery-disabled users
+- **Web (`apps/web`):**
+  - Interactive `/explore` screen built with **MapLibre GL** and **OpenFreeMap** tiles
+  - Radius selector (`1 km`, `2 km`, `5 km`, `10 km`), *"Search this area"* map panning, *"Use my location"* browser geolocation capture, circular avatar markers, and profile inspection panel
+
+### 3. User Profiles & Privacy Controls
+- **Backend (`apps/backend`):**
+  - Profile retrieval and editing (`GET /api/userprofile`, `PATCH /api/userprofile/update`, `GET /api/userprofile/:userId`)
+  - `PUBLIC` / `PRIVATE` visibility enforcement (private bios are withheld from nearby discovery responses)
+- **Web (`apps/web`):**
+  - Responsive Profile (`/profile`), Edit Profile (`/profile/edit`), and Settings (`/settings`) pages with desktop sidebar and mobile navigation
+
+### 4. Database & Monorepo Foundation
+- **Database (`packages/db`):**
+  - **Prisma 7** (`@prisma/adapter-pg`) with PostgreSQL + PostGIS migrations
+  - Models: `User`, `UserProfile`, `Session`, `RefreshToken`, `Location`
+  - Idempotent geospatial seed script (`prisma/seed.ts`) generating nearby test users around configurable coordinates
+- **Monorepo:** Turborepo + `pnpm` workspaces with shared TypeScript and ESLint configs
+
+---
+
+## Roadmap (What's Next)
+
+- [ ] **Friends & Safety:** Friend requests, friend list management, and user blocking
+- [ ] **Real-Time Communication (Socket.IO):** Authenticated WebSocket layer for live chat, typing indicators, read receipts, and presence
+- [ ] **Pings & Notifications:** Real-time friend pings and Firebase Cloud Messaging (FCM) push notifications
+- [ ] **Mobile App (`apps/mobile`):** React Native TypeScript client connected to the same backend APIs and sockets
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Monorepo** | Turborepo, pnpm workspaces, TypeScript |
+| **Web (`apps/web`)** | Next.js 16, React 19, Tailwind CSS v4, TanStack Query, React Hook Form, Axios, MapLibre GL |
+| **Backend (`apps/backend`)** | Node.js, Express 5, Zod, JWT (`jsonwebtoken`), `bcrypt`, `express-rate-limit` |
+| **Database (`packages/db`)** | PostgreSQL (PostGIS), Prisma 7 (`@prisma/adapter-pg`) |
+| **Mobile (`apps/mobile`)** | React Native, TypeScript *(planned)* |
+
+---
+
+## Repository Structure
+
+```text
+FynD/
+├── apps/
+│   ├── backend/          # Express 5 REST API (auth, locations, userprofile)
+│   ├── web/              # Next.js 16 web client (/explore, /profile, /settings, /signin, /signup)
+│   └── mobile/           # React Native mobile client (upcoming)
+├── packages/
+│   ├── db/               # Prisma 7 schema, migrations, seed script, and shared PrismaClient
+│   ├── ui/               # Shared UI components
+│   ├── eslint-config/    # Shared ESLint configurations
+│   └── typescript-config/# Shared TypeScript configurations
+├── turbo.json
+└── pnpm-workspace.yaml
 ```
 
-## What's inside?
+---
 
-This Turborepo includes the following packages/apps:
+## Getting Started
 
-### Apps and Packages
+### Prerequisites
+- **Node.js** `>= 24`
+- **pnpm** `11.x`
+- **PostgreSQL** with the **PostGIS** extension enabled (e.g. Neon or local Postgres)
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+### 1. Install dependencies
+```bash
+pnpm install
 ```
 
-Without global `turbo`, use your package manager:
+### 2. Configure environment variables
+- **`packages/db/.env`**
+  ```env
+  DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB_NAME?sslmode=verify-full"
+  ```
+- **`apps/backend/.env`**
+  ```env
+  DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB_NAME?sslmode=verify-full"
+  JWT_ACCESS_SECRET="replace-with-at-least-32-characters-random-secret"
+  WEB_ORIGIN="http://localhost:3000"
+  PORT=4000
+  NODE_ENV="development"
+  ```
+- **`apps/web/.env.local`** *(optional — defaults to `http://localhost:4000`)*
+  ```env
+  NEXT_PUBLIC_API_URL="http://localhost:4000"
+  ```
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+### 3. Run migrations, build `db`, and (optionally) seed test users
+```bash
+pnpm --filter db db:migrate
+pnpm --filter db build
+pnpm --filter db db:seed
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+### 4. Start the apps
+```bash
+# Run all workspace dev servers via Turborepo
+pnpm dev
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
+# Or run backend and web individually
+pnpm --filter backend dev
+pnpm --filter web dev
 ```
 
-Without global `turbo`:
-
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+### Useful Workspace Scripts
+```bash
+pnpm build         # Build all apps and packages
+pnpm check-types   # Type-check all workspaces
+pnpm lint          # Lint across the monorepo
+pnpm format        # Format code with Prettier
 ```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
