@@ -65,7 +65,7 @@ function offsetCoordinates(
 
 async function main() {
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
   const passwordHash = await bcrypt.hash("SeedPass123!", 10);
 
   const usersData = [];
